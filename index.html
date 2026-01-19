@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Трекер привычек | Habit Tracker</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chart.js">
+    <style>
+        /* ===== BASE STYLES ===== */
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark: #1f2937;
+            --light: #f9fafb;
+            --gray: #6b7280;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --radius: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+            color: var(--dark);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        /* ===== HEADER ===== */
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .date-display {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        /* ===== CARDS ===== */
+        .card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 25px;
+            margin: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            color: var(--dark);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* ===== FORM ===== */
+        .form-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"], select {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        /* ===== HABITS ===== */
+        .habits-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+        }
+
+        .habit-card {
+            background: var(--light);
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 5px solid var(--primary);
+        }
+
+        .habit-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .habit-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .habit-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 8px;
+            border: 2px solid #e5e7eb;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .action-btn.primary {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--gray);
+        }
+
+        /* ===== STATS ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--light);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .form-row {
+                flex-direction: column;
+            }
+            
+            input[type="text"], select {
+                min-width: 100%;
+            }
+            
+            .habits-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ===== NOTIFICATION ===== */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            transform: translateX(120%);
+            transition: transform 0.3s;
+            border-left: 4px solid var(--secondary);
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body>
+    <!-- Уведомление -->
+    <div class="notification" id="notification">
+        <i class="fas fa-check-circle"></i>
+        <span id="notificationText"></span>
+    </div>
+
+    <div class="container">
+        <!-- Шапка -->
+        <header>
+            <h1><i class="fas fa-chart-line"></i> Трекер привычек</h1>
+            <div class="date-display" id="currentDate"></div>
+        </header>
+
+        <!-- Форма добавления привычки -->
+        <div class="card">
+            <h2><i class="fas fa-plus-circle"></i> Новая привычка</h2>
+            <div class="form-row">
+                <input type="text" id="habitName" placeholder="Название привычки...">
+                <select id="habitColor">
+                    <option value="#6366f1">Фиолетовый</option>
+                    <option value="#10b981">Зеленый</option>
+                    <option value="#f59e0b">Оранжевый</option>
+                </select>
+                <button id="addHabitBtn">
+                    <i class="fas fa-plus"></i> Добавить
+                </button>
+            </div>
+        </div>
+
+        <!-- Список привычек -->
+        <div class="card">
+            <h2><i class="fas fa-list-check"></i> Мои привычки</h2>
+            <div id="habitsList" class="habits-container">
+                <!-- Привычки будут здесь -->
+            </div>
+        </div>
+
+        <!-- Статистика -->
+        <div class="card">
+            <h2><i class="fas fa-chart-pie"></i> Статистика</h2>
+            <div id="stats" class="stats-grid">
+                <!-- Статистика будет здесь -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== УТИЛИТЫ =====
+        function formatDate(date) {
+            return date.toLocaleDateString('ru-RU', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            const text = document.getElementById('notificationText');
+            const icon = notification.querySelector('i');
+            
+            text.textContent = message;
+            
+            if (type === 'success') {
+                icon.className = 'fas fa-check-circle';
+                notification.style.borderLeftColor = '#10b981';
+            } else if (type === 'error') {
+                icon.className = 'fas fa-exclamation-circle';
+                notification.style.borderLeftColor = '#ef4444';
+            }
+            
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // ===== ХРАНИЛИЩЕ =====
+        class Storage {
+            getItem(key) {
+                const item = localStorage.getItem(key);
+                return item ? JSON.parse(item) : null;
+            }
+
+            setItem(key, value) {
+                localStorage.setItem(key, JSON.stringify(value));
+                return true;
+            }
+
+            removeItem(key) {
+                localStorage.removeItem(key);
+            }
+
+            clear() {
+                localStorage.clear();
+            }
+        }
+
+        // ===== ПРИВЫЧКА =====
+        class Habit {
+            constructor(data = {}) {
+                this.id = data.id || generateId();
+                this.name = data.name || 'Новая привычка';
+                this.color = data.color || '#6366f1';
+                this.createdAt = data.createdAt || new Date().toISOString();
+                this.completions = data.completions || {};
+                this.streak = data.streak || 0;
+                this.bestStreak = data.bestStreak || 0;
+                this.totalCompletions = data.totalCompletions || 0;
+            }
+
+            markComplete(date = new Date()) {
+                const dateStr = date.toISOString().split('T')[0];
+                if (!this.completions[dateStr]) {
+                    this.completions[dateStr] = {
+                        timestamp: new Date().toISOString()
+                    };
+                    this.totalCompletions++;
+                    this.updateStreak();
+                }
+                return this;
+            }
+
+            markIncomplete(date = new Date()) {
+                const dateStr = date.toISOString().split('T')[0];
+                if (this.completions[dateStr]) {
+                    delete this.completions[dateStr];
+                    this.totalCompletions = Math.max(0, this.totalCompletions - 1);
+                    this.updateStreak();
+                }
+                return this;
+            }
+
+            isCompleted(date = new Date()) {
+                const dateStr = date.toISOString().split('T')[0];
+                return !!this.completions[dateStr];
+            }
+
+            updateStreak() {
+                let currentStreak = 0;
+                let checkingDate = new Date();
+                
+                while (true) {
+                    if (this.isCompleted(checkingDate)) {
+                        currentStreak++;
+                        checkingDate.setDate(checkingDate.getDate() - 1);
+                    } else {
+                        break;
+                    }
+                }
+                
+                this.streak = currentStreak;
+                if (currentStreak > this.bestStreak) {
+                    this.bestStreak = currentStreak;
+                }
+                
+                return this;
+            }
+
+            toJSON() {
+                return {
+                    id: this.id,
+                    name: this.name,
+                    color: this.color,
+                    createdAt: this.createdAt,
+                    completions: this.completions,
+                    streak: this.streak,
+                    bestStreak: this.bestStreak,
+                    totalCompletions: this.totalCompletions
+                };
+            }
+
+            static fromJSON(data) {
+                return new Habit(data);
+            }
+        }
+
+        // ===== МЕНЕДЖЕР ПРИВЫЧЕК =====
+        class HabitManager {
+            constructor(storage) {
+                this.storage = storage;
+                this.habits = this.loadHabits();
+            }
+
+            loadHabits() {
+                const habitsData = this.storage.getItem('habits') || [];
+                return habitsData.map(data => Habit.fromJSON(data));
+            }
+
+            saveHabits() {
+                const habitsData = this.habits.map(habit => habit.toJSON());
+                this.storage.setItem('habits', habitsData);
+            }
+
+            addHabit(habitData) {
+                const habit = new Habit(habitData);
+                this.habits.push(habit);
+                this.saveHabits();
+                return habit;
+            }
+
+            removeHabit(habitId) {
+                this.habits = this.habits.filter(habit => habit.id !== habitId);
+                this.saveHabits();
+            }
+
+            getHabit(habitId) {
+                return this.habits.find(habit => habit.id === habitId);
+            }
+
+            completeHabit(habitId) {
+                const habit = this.getHabit(habitId);
+                if (habit) {
+                    habit.markComplete();
+                    this.saveHabits();
+                }
+                return habit;
+            }
+
+            incompleteHabit(habitId) {
+                const habit = this.getHabit(habitId);
+                if (habit) {
+                    habit.markIncomplete();
+                    this.saveHabits();
+                }
+                return habit;
+            }
+
+            getStats() {
+                const today = new Date();
+                const todayStr = today.toISOString().split('T')[0];
+                
+                const totalHabits = this.habits.length;
+                const todayCompleted = this.habits.filter(h => h.isCompleted(today)).length;
+                const activeHabits = this.habits.filter(h => h.streak > 0).length;
+                const totalCompletions = this.habits.reduce((sum, h) => sum + h.totalCompletions, 0);
+                const bestStreak = this.habits.reduce((max, h) => Math.max(max, h.bestStreak), 0);
+                
+                return {
+                    totalHabits,
+                    todayCompleted,
+                    activeHabits,
+                    totalCompletions,
+                    bestStreak,
+                    todayPercentage: totalHabits > 0 ? Math.round((todayCompleted / totalHabits) * 100) : 0
+                };
+            }
+        }
+
+        // ===== ПОЛЬЗОВАТЕЛЬСКИЙ ИНТЕРФЕЙС =====
+        class UI {
+            constructor(habitManager) {
+                this.habitManager = habitManager;
+            }
+
+            init() {
+                this.updateDate();
+                this.renderHabits();
+                this.renderStats();
+                this.setupEventListeners();
+                this.startAutoUpdate();
+            }
+
+            updateDate() {
+                document.getElementById('currentDate').textContent = formatDate(new Date());
+            }
+
+            renderHabits() {
+                const container = document.getElementById('habitsList');
+                const habits = this.habitManager.habits;
+                
+                if (habits.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-seedling"></i>
+                            <h3>Пока нет привычек</h3>
+                            <p>Добавьте первую привычку выше</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                const today = new Date();
+                
+                container.innerHTML = habits.map(habit => {
+                    const isCompleted = habit.isCompleted(today);
+                    
+                    return `
+                        <div class="habit-card" data-habit-id="${habit.id}" style="border-left-color: ${habit.color}">
+                            <div class="habit-header">
+                                <div class="habit-title">${habit.name}</div>
+                                <div class="habit-meta">
+                                    <span title="Текущая серия">
+                                        <i class="fas fa-fire"></i> ${habit.streak}
+                                    </span>
+                                    ${habit.bestStreak > 0 ? 
+                                        `<span title="Лучшая серия">
+                                            <i class="fas fa-trophy"></i> ${habit.bestStreak}
+                                        </span>` : ''
+                                    }
+                                </div>
+                            </div>
+                            
+                            <div class="habit-progress">
+                                Всего выполнено: ${habit.totalCompletions}
+                            </div>
+                            
+                            <div class="habit-actions">
+                                <button class="action-btn ${isCompleted ? 'primary' : ''}" 
+                                        data-action="${isCompleted ? 'unmark' : 'mark'}"
+                                        data-habit-id="${habit.id}">
+                                    <i class="fas ${isCompleted ? 'fa-times' : 'fa-check'}"></i>
+                                    ${isCompleted ? 'Снять отметку' : 'Выполнено сегодня'}
+                                </button>
+                                
+                                <button class="action-btn" data-action="delete" data-habit-id="${habit.id}">
+                                    <i class="fas fa-trash"></i> Удалить
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                this.setupHabitEventListeners();
+            }
+
+            setupHabitEventListeners() {
+                document.querySelectorAll('.habit-actions button').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const habitId = e.target.closest('[data-habit-id]').dataset.habitId;
+                        const action = e.target.closest('button').dataset.action;
+                        
+                        this.handleHabitAction(habitId, action);
+                    });
+                });
+            }
+
+            handleHabitAction(habitId, action) {
+                const habit = this.habitManager.getHabit(habitId);
+                
+                switch (action) {
+                    case 'mark':
+                        this.habitManager.completeHabit(habitId);
+                        showNotification(`"${habit.name}" выполнена!`, 'success');
+                        break;
+                    case 'unmark':
+                        this.habitManager.incompleteHabit(habitId);
+                        showNotification(`Отметка с "${habit.name}" снята`, 'info');
+                        break;
+                    case 'delete':
+                        if (confirm(`Удалить привычку "${habit.name}"?`)) {
+                            this.habitManager.removeHabit(habitId);
+                            showNotification(`Привычка "${habit.name}" удалена`, 'info');
+                        }
+                        break;
+                }
+                
+                this.renderHabits();
+                this.renderStats();
+            }
+
+            renderStats() {
+                const container = document.getElementById('stats');
+                const stats = this.habitManager.getStats();
+                
+                container.innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.totalHabits}</div>
+                        <div class="stat-label">Всего привычек</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.todayPercentage}%</div>
+                        <div class="stat-label">Выполнено сегодня</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.activeHabits}</div>
+                        <div class="stat-label">Активных</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.bestStreak}</div>
+                        <div class="stat-label">Лучшая серия</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.totalCompletions}</div>
+                        <div class="stat-label">Всего выполнено</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.todayCompleted}</div>
+                        <div class="stat-label">Сегодня</div>
+                    </div>
+                `;
+            }
+
+            setupEventListeners() {
+                // Добавление привычки
+                document.getElementById('addHabitBtn').addEventListener('click', () => {
+                    this.addNewHabit();
+                });
+
+                // Быстрое добавление по Enter
+                document.getElementById('habitName').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.addNewHabit();
+                    }
+                });
+            }
+
+            addNewHabit() {
+                const nameInput = document.getElementById('habitName');
+                const name = nameInput.value.trim();
+                
+                if (!name) {
+                    showNotification('Введите название привычки', 'error');
+                    nameInput.focus();
+                    return;
+                }
+                
+                const color = document.getElementById('habitColor').value;
+                
+                const habitData = {
+                    name,
+                    color
+                };
+                
+                this.habitManager.addHabit(habitData);
+                showNotification(`Привычка "${name}" добавлена!`, 'success');
+                
+                // Сброс формы
+                nameInput.value = '';
+                nameInput.focus();
+                
+                this.renderHabits();
+                this.renderStats();
+            }
+
+            startAutoUpdate() {
+                // Обновление времени каждую минуту
+                setInterval(() => {
+                    this.updateDate();
+                }, 60000);
+            }
+        }
+
+        // ===== ЗАПУСК ПРИЛОЖЕНИЯ =====
+        document.addEventListener('DOMContentLoaded', () => {
+            // Инициализация
+            const storage = new Storage();
+            const habitManager = new HabitManager(storage);
+            const ui = new UI(habitManager);
+            
+            // Запуск
+            ui.init();
+            
+            // Экспорт для отладки
+            window.habitManager = habitManager;
+            window.ui = ui;
+            
+            console.log('🚀 Трекер привычек запущен!');
+        });
+    </script>
+</body>
+</html>
